@@ -1,36 +1,36 @@
-import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.cluster import KMeans
-from sklearn.decomposition import PCA
+from sklearn.manifold import TSNE
 import matplotlib.pyplot as plt
 
-# Sample dataset: Word frequency and article length
-data = {
-    'goal':    [5, 4, 0, 0, 0, 1],
-    'vote':    [0, 1, 6, 5, 0, 0],
-    'startup': [0, 0, 0, 0, 7, 6],
-    'length':  [500, 540, 420, 390, 600, 580]
-}
-df = pd.DataFrame(data)
+articles = [
+    "Team wins the football championship",
+    "New political reforms announced",
+    "Technology advances in AI",
+    "Player breaks scoring record",
+    "Parliament debates new law",
+    "Breakthrough in quantum computing"
+]
 
-# Clustering: Find 3 groups using KMeans
-kmeans = KMeans(n_clusters=3, random_state=42)
-df['cluster'] = kmeans.fit_predict(df)
+vectorizer = TfidfVectorizer(stop_words='english')
+X = vectorizer.fit_transform(articles)
 
-# Dimensionality Reduction for Visualization
-pca = PCA(n_components=2)
-pca_result = pca.fit_transform(df.drop('cluster', axis=1))
-df['Topic Dimension 1'] = pca_result[:, 0]
-df['Topic Dimension 2'] = pca_result[:, 1]
+kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
+labels = kmeans.fit_predict(X)
 
-# Plotting the clusters
-plt.figure(figsize=(7, 5))
-for cluster in sorted(df['cluster'].unique()):
-    subset = df[df['cluster'] == cluster]
-    plt.scatter(subset['Topic Dimension 1'], subset['Topic Dimension 2'], label=f'Cluster {cluster}', s=100)
+tsne = TSNE(n_components=2, perplexity=2, random_state=42)
+X_2d = tsne.fit_transform(X.toarray())
 
-plt.xlabel("Topic Dimension 1")
-plt.ylabel("Topic Dimension 2")
-plt.title("Unsupervised Learning: Clustering News Articles")
-plt.legend()
+plt.figure(figsize=(8, 6))
+colors = ['red', 'green', 'blue']
+
+for i, (x, y) in enumerate(X_2d):
+    plt.scatter(x, y, color=colors[labels[i]], s=100)
+    plt.text(x + 0.02, y + 0.02, f"{i+1}: {articles[i][:30]}...", fontsize=8)
+
+plt.title("Unsupervised Clustering of News Articles")
+plt.xlabel("t-SNE Component 1")
+plt.ylabel("t-SNE Component 2")
 plt.grid(True)
+plt.tight_layout()
 plt.show()
